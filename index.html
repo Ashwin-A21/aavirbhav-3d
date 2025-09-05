@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Aavirbhav 2.0 - Interactive Arena</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(139, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            max-width: 300px;
+            border: 2px solid #FFD700;
+        }
+
+        #dialogue-box {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(139, 0, 0, 0.95);
+            color: #FFD700;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            display: none;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+            backdrop-filter: blur(20px);
+            border: 2px solid #FFD700;
+            z-index: 10;
+        }
+
+        #dialogue-box h3 {
+            margin: 0 0 10px 0;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+        }
+
+        #dialogue-content {
+            margin: 10px 0;
+            line-height: 1.6;
+            max-height: 200px;
+            overflow-y: auto;
+            color: #FFF;
+        }
+
+        .dialogue-option {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #FFD700;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #FFF;
+        }
+
+        .dialogue-option:hover {
+            background: #FFD700;
+            color: #8B0000;
+            transform: translateX(5px);
+            box-shadow: 0 0 15px #FFD700;
+        }
+
+        #custom-question-container {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #FFD700;
+        }
+
+        #custom-question-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+            background: rgba(0,0,0,0.7);
+            color: #FFD700;
+        }
+
+        #custom-question-input::placeholder {
+            color: #B8860B;
+        }
+
+        #custom-question-submit {
+            background: #FFD700;
+            color: #8B0000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-top: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        #custom-question-submit:hover {
+            background: #FFA500;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(255, 215, 0, 0.4);
+        }
+
+        #custom-question-submit:disabled {
+            background: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 215, 0, 0.3);
+            border-radius: 50%;
+            border-top-color: #FFD700;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .instruction {
+            opacity: 0.9;
+            font-size: 14px;
+            margin-top: 10px;
+            color: #FFD700;
+            text-shadow: 0 0 5px #FFD700;
+        }
+
+        #interaction-prompt {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 0, 0, 0.9);
+            color: #FFD700;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: none;
+            font-size: 14px;
+            border: 2px solid #FFD700;
+            box-shadow: 0 0 20px #FFD700;
+            z-index: 9;
+        }
+
+        .floating-text {
+            position: absolute;
+            color: #FFD700;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 2s ease-out forwards;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8), 0 0 10px #FFD700;
+            z-index: 20;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-100px); }
+        }
+
+        #crosshair {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 18px;
+            height: 18px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.6;
+            z-index: 8;
+            border: 2px solid rgba(255,215,0,0.6);
+            box-shadow: 0 0 10px rgba(255,215,0,0.2);
+        }
+
+        #help {
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            color: #FFD700;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+            z-index: 11;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div id="ui-overlay">
+        <h2 id="title">🐉 Aavirbhav 2.0</h2>
+        <p style="font-size: 20px;" id="subtitle">⚔️ The It Fest Begins</p>
+        <p id="move-instruction">Use WASD to move around</p>
+        <p id="look-instruction">Mouse to look around (click to lock)</p>
+        <p id="interact-instruction">Press E to interact</p>
+        <p id="dance-instruction">Press SPACE to celebrate</p>
+        <p id="close-instruction">Press ESC to close dialogs</p>
+        <p class="instruction" style="margin-top: 10px;" id="tip-instruction">🏆 Explore events and ask questions! </p>
+        <p class="instruction"> Just a demo guys , we have kadepikal rotating here , go close and press E , then press esc to select the options , and also esc again to esc that , and click on screen to see anchi inchi    </p>
+    </div>
+
+    <div id="dialogue-box">
+        <h3 id="dialogue-name">Event Name</h3>
+        <div id="dialogue-content">Content</div>
+        <div id="dialogue-options"></div>
+        <div id="custom-question-container">
+            <p style="margin: 5px 0; font-size: 14px; opacity: 0.8; text-align: center;" id="custom-question-divider">━━━ Or ask your own question ━━━</p>
+            <input type="text" id="custom-question-input" placeholder="Ask about rules, requirements, or anything else!" maxlength="200">
+            <button id="custom-question-submit">Ask Question</button>
+        </div>
+    </div>
+
+    <div id="interaction-prompt">Press E to interact</div>
+    <div id="crosshair"></div>
+    <div id="help">Click canvas to lock pointer. ESC to release.</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // ---------- Core scene setup ----------
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a0000);
+        scene.fog = new THREE.Fog(0x1a0000, 10, 100);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.6, 5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // ---------- Floating text effect ----------
+        function createFloatingText(text, worldPos) {
+            const screenPos = worldPos.clone();
+            screenPos.project(camera);
+
+            const x = (screenPos.x * 0.5 + 0.5) * window.innerWidth;
+            const y = (-screenPos.y * 0.5 + 0.5) * window.innerHeight;
+
+            const div = document.createElement('div');
+            div.className = 'floating-text';
+            div.textContent = text;
+            div.style.left = x + 'px';
+            div.style.top = y + 'px';
+            document.body.appendChild(div);
+
+            setTimeout(() => div.remove(), 2000);
+        }
+
+        // ---------- Lighting ----------
+        const ambientLight = new THREE.AmbientLight(0x8B0000, 0.3);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xFFD700, 0.7);
+        directionalLight.position.set(10, 15, 10);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.near = 0.1;
+        directionalLight.shadow.camera.far = 200;
+        directionalLight.shadow.mapSize.width = 2048;
+        directionalLight.shadow.mapSize.height = 2048;
+        scene.add(directionalLight);
+
+        // Torches with flicker
+        const torchLight1 = new THREE.PointLight(0xFF4500, 1.2, 12);
+        torchLight1.position.set(-15, 3, -15);
+        scene.add(torchLight1);
+
+        const torchLight2 = new THREE.PointLight(0xFF4500, 1.2, 12);
+        torchLight2.position.set(15, 3, -15);
+        scene.add(torchLight2);
+
+        // ---------- Floor and tiles ----------
+        const floorGeometry = new THREE.PlaneGeometry(40, 40);
+        const floorMaterial = new THREE.MeshStandardMaterial({
+            color: 0x2F2F2F,
+            roughness: 0.8,
+            metalness: 0.2
+        });
+        const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const tileGeometry = new THREE.PlaneGeometry(2, 2);
+        const tileMaterial1 = new THREE.MeshStandardMaterial({ color: 0x3F3F3F });
+        const tileMaterial2 = new THREE.MeshStandardMaterial({ color: 0x2F2F2F });
+
+        for (let x = -20; x < 20; x += 2) {
+            for (let z = -20; z < 20; z += 2) {
+                const tile = new THREE.Mesh(tileGeometry, ((x + z) / 2) % 2 === 0 ? tileMaterial1 : tileMaterial2);
+                tile.position.set(x + 1, 0.01, z + 1);
+                tile.rotation.x = -Math.PI / 2;
+                tile.receiveShadow = true;
+                scene.add(tile);
+            }
+        }
+
+        // ---------- Walls ----------
+        const wallMaterial = new THREE.MeshStandardMaterial({
+            color: 0x4A4A4A,
+            roughness: 0.9
+        });
+
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+        backWall.position.set(0, 5, -20);
+        backWall.receiveShadow = true;
+        scene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+        leftWall.position.set(-20, 5, 0);
+        leftWall.rotation.y = Math.PI / 2;
+        leftWall.receiveShadow = true;
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), wallMaterial);
+        rightWall.position.set(20, 5, 0);
+        rightWall.rotation.y = -Math.PI / 2;
+        rightWall.receiveShadow = true;
+        scene.add(rightWall);
+
+        // ---------- Podiums / Stations ----------
+        const podiumMaterial = new THREE.MeshStandardMaterial({
+            color: 0x8B0000,
+            roughness: 0.6,
+            metalness: 0.3
+        });
+
+        const goldMaterial = new THREE.MeshStandardMaterial({
+            color: 0xFFD700,
+            roughness: 0.2,
+            metalness: 0.8
+        });
+
+        function createEventPodium(x, z, height = 1.5) {
+            const podiumGroup = new THREE.Group();
+
+            const podiumBase = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.8, height, 8), podiumMaterial);
+            podiumBase.position.y = height / 2;
+            podiumBase.castShadow = true;
+            podiumBase.receiveShadow = true;
+            podiumGroup.add(podiumBase);
+
+            const trim = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.1, 8, 16), goldMaterial);
+            trim.position.y = height;
+            trim.rotation.x = Math.PI / 2;
+            podiumGroup.add(trim);
+
+            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.8, 6),
+                new THREE.MeshStandardMaterial({
+                    color: 0xFF4500,
+                    emissive: 0xFF2200,
+                    transparent: true,
+                    opacity: 0.8
+                }));
+            flame.position.y = height + 0.6;
+            podiumGroup.add(flame);
+
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const decoration = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.1), goldMaterial);
+                decoration.position.set(Math.cos(angle) * 1.7, height * 0.7, Math.sin(angle) * 1.7);
+                podiumGroup.add(decoration);
+            }
+
+            podiumGroup.position.set(x, 0, z);
+            return podiumGroup;
+        }
+
+        const eventStations = [];
+        const stationPositions = [
+            [-12, -12], [0, -12], [12, -12],
+            [-12, 0], [0, 0], [12, 0],
+            [-12, 12], [0, 12], [12, 12],
+            [6, 6] // Iron Throne
+        ];
+
+        stationPositions.forEach((pos, index) => {
+            const height = index === 9 ? 2.5 : 1.5;
+            const station = createEventPodium(pos[0], pos[1], height);
+            eventStations.push(station);
+            scene.add(station);
+        });
+
+        // ---------- Dragon statues ----------
+        function createDragonStatue(x, z) {
+            const dragonGroup = new THREE.Group();
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6),
+                new THREE.MeshStandardMaterial({ color: 0x2F2F2F }));
+            body.position.y = 1;
+            body.scale.set(1, 0.8, 2);
+            dragonGroup.add(body);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6),
+                new THREE.MeshStandardMaterial({ color: 0x2F2F2F }));
+            head.position.set(0, 1.2, 1);
+            head.scale.set(0.8, 0.8, 1.2);
+            dragonGroup.add(head);
+
+            const eyeGeometry = new THREE.SphereGeometry(0.05, 4, 4);
+            const eyeMaterial = new THREE.MeshStandardMaterial({
+                color: 0xFF0000,
+                emissive: 0xFF0000,
+                emissiveIntensity: 0.3
+            });
+
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.15, 1.25, 1.25);
+            dragonGroup.add(leftEye);
+
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.15, 1.25, 1.25);
+            dragonGroup.add(rightEye);
+
+            const wingGeometry = new THREE.ConeGeometry(0.8, 1.5, 4);
+            const wingMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1F1F1F,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const leftWing = new THREE.Mesh(wingGeometry, wingMaterial);
+            leftWing.position.set(-0.8, 1.3, 0.2);
+            leftWing.rotation.z = Math.PI / 3;
+            leftWing.rotation.x = -Math.PI / 6;
+            dragonGroup.add(leftWing);
+
+            const rightWing = new THREE.Mesh(wingGeometry, wingMaterial);
+            rightWing.position.set(0.8, 1.3, 0.2);
+            rightWing.rotation.z = -Math.PI / 3;
+            rightWing.rotation.x = -Math.PI / 6;
+            dragonGroup.add(rightWing);
+
+            dragonGroup.position.set(x, 0, z);
+            return dragonGroup;
+        }
+
+        const dragon1 = createDragonStatue(-18, -18);
+        const dragon2 = createDragonStatue(18, -18);
+        const dragon3 = createDragonStatue(-18, 18);
+        const dragon4 = createDragonStatue(18, 18);
+        scene.add(dragon1, dragon2, dragon3, dragon4);
+
+        // ---------- Event characters ----------
+        const events = [];
+
+        function createEventCharacter(eventName, tagline, x, z, color, eventData) {
+            const group = new THREE.Group();
+
+            const baseGeometry = new THREE.CylinderGeometry(0.4, 0.5, 0.3, 8);
+            const baseMaterial = new THREE.MeshStandardMaterial({ color: 0x8B0000 });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            base.position.y = 0.15;
+            base.castShadow = true;
+            group.add(base);
+
+            const crystalGeometry = new THREE.OctahedronGeometry(0.8);
+            const crystalMaterial = new THREE.MeshStandardMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.8,
+                emissive: color,
+                emissiveIntensity: 0.2
+            });
+            const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+            crystal.position.y = 1.2;
+            crystal.castShadow = true;
+            group.add(crystal);
+
+            const auraRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 16), goldMaterial);
+            auraRing.position.y = 1.2;
+            auraRing.rotation.x = Math.PI / 2;
+            group.add(auraRing);
+
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const rune = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), goldMaterial);
+                rune.position.set(Math.cos(angle) * 1.5, 1.2 + Math.sin(angle * 3) * 0.2, Math.sin(angle) * 1.5);
+                group.add(rune);
+            }
+
+            // Label canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const context = canvas.getContext('2d');
+
+            const gradient = context.createLinearGradient(0, 0, 512, 128);
+            gradient.addColorStop(0, 'rgba(139, 0, 0, 0.9)');
+            gradient.addColorStop(1, 'rgba(255, 215, 0, 0.9)');
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, 512, 128);
+
+            context.strokeStyle = '#FFD700';
+            context.lineWidth = 4;
+            context.strokeRect(2, 2, 508, 124);
+
+            context.fillStyle = '#FFD700';
+            context.font = 'bold 28px Arial';
+            context.textAlign = 'center';
+            context.shadowColor = '#000';
+            context.shadowBlur = 4;
+            context.fillText(eventName, 256, 45);
+
+            context.font = '20px Arial';
+            context.fillStyle = '#FFF';
+            context.fillText(tagline, 256, 75);
+
+            context.font = '16px Arial';
+            context.fillStyle = '#DDD';
+            context.fillText(`Team: ${eventData.teamSize}`, 256, 100);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const labelMaterial = new THREE.SpriteMaterial({ map: texture });
+            const label = new THREE.Sprite(labelMaterial);
+            label.position.y = 2.5;
+            label.scale.set(4, 1, 1);
+            group.add(label);
+
+            group.position.set(x, 0, z);
+            group.userData = {
+                eventName,
+                tagline,
+                crystal: crystal,
+                auraRing: auraRing,
+                initialPosition: new THREE.Vector3(x, 0, z),
+                rotationSpeed: Math.random() * 0.02 + 0.01,
+                bobSpeed: Math.random() * 0.01 + 0.005,
+                ...eventData
+            };
+
+            events.push(group);
+            return group;
+        }
+
+        // ---------- Events data ----------
+        const eventColors = [
+            0x4169E1, 0x9370DB, 0x228B22, 0xFFA500, 0xFF6347,
+            0x20B2AA, 0xDC143C, 0x32CD32, 0xFF69B4, 0x8B4513
+        ];
+
+        const eventsData = [
+            {
+                name: "The Realm of Renders",
+                tagline: "Render Your Kingdom, Rule the Web",
+                teamSize: "2 members",
+                description: "Web designing competition where creativity meets code",
+                requirements: "HTML, CSS, JS, and VS Code knowledge required",
+                restrictions: "No electronic gadgets or internet access allowed",
+                contacts: "Maneesh S Shetty (+91 9567919865), Anush k (+91 7411454063)"
+            },
+            {
+                name: "Mind of Dragons",
+                tagline: "Battle of minds with the power of dragons",
+                teamSize: "2 members",
+                description: "IT Quiz competition testing knowledge and quick thinking",
+                requirements: "IT and general knowledge",
+                restrictions: "Mobile phones and electronic devices not allowed",
+                contacts: "Lolita Serrao (+91 8123350889) , Preethi K Puthran (+91 8880290809)"
+            },
+            {
+                name: "Battle Of Knights",
+                tagline: "Battle Until None Remain",
+                teamSize: "Exactly 4 players",
+                description: "Gaming competition - ultimate battle royale",
+                requirements: "Stable internet connection required ,Required Maps: Erangel, Miramar, and Sanhok",
+                restrictions: "No hacking, cheating, or foul play",
+                contacts: " Gagan: (+91 7204245125), Mithun: (+91 96566 27085)"
+            },
+            {
+                name: "Three Eyed Raven",
+                tagline: "The Third Eye Never Blinks",
+                teamSize: "2 members",
+                description: "Videography competition capturing the essence of creativity",
+                requirements: "Original content and team editing required ",
+                restrictions: "Topics given on event day, judges' decision final",
+                contacts: "Pratheek R Hegde (+91 9591972663) Vedansh H Ail ( +91 6282277490)"
+            },
+            {
+                name: "The Hand of Kings",
+                tagline: "Unleash your army of code",
+                teamSize: "2 members",
+                description: "Coding competition for programming warriors",
+                requirements: "Knowledge of C, C++, and Java necessary",
+                restrictions: "No electronic gadgets allowed",
+                contacts: "Harshendra suvarna: (+91 9449772658) Ashwath shetty:(+91 97443 36398)"
+            },
+            {
+                name: "Valar Morghlis",
+                tagline: "Strength in rope fate in grip",
+                teamSize: "Weight limit: 560 kg total",
+                description: "Tug of War - test of pure strength and teamwork",
+                requirements: "Official weighing on Sept 18, 2025 before 10:00 AM",
+                restrictions: "Knockout format, organizers' decisions final",
+                contacts: "Vineeth Raj (+91 7338689985), Preetham V Moolya (+91 6362893120)"
+            },
+            {
+                name: "THE RED WALK",
+                tagline: "Step Into the Flames of Glory",
+                teamSize: "7-10 members (same institution)",
+                description: "Corporate Walk - showcase your institution's pride",
+                requirements: "Business formals, valid College ID and PID",
+                restrictions: "8+2 minutes performance, no hazardous props",
+                contacts: "Shri Padma (+91 63660 48729), Manisha (+91 81051 81678)"
+            },
+            {
+                name: "Lights of the Seven",
+                tagline: "Emotion through imagery",
+                teamSize: "2 members",
+                description: "Photography competition capturing perfect moments",
+                requirements: "Mobile phone photography only",
+                restrictions: "Original photos during event, topics given on day",
+                contacts: "Rachan (+91 7899403108), Jeevan Bangera (+91 8105861793)"
+            },
+            {
+                name: "Conquest of Westeros",
+                tagline: "The Game of Hunt Begins",
+                teamSize: "2 members",
+                description: "Treasure Hunt - solve clues and claim victory",
+                requirements: "Sharp mind and teamwork",
+                restrictions: "No electronic gadgets, no property damage",
+                contacts: "Abhilash (+91 6363741427), Harshith (+91 77957 63908)"
+            },
+            {
+                name: "The Iron Throne",
+                tagline: "One mind. One throne. Infinite power",
+                teamSize: "1 participant per college",
+                description: "IT Manager competition - ultimate leadership challenge",
+                requirements: "Own laptop, resume, formal attire mandatory",
+                restrictions: "Individual competition representing your college",
+                contacts: "Hithashree N (+91 6363-098288), Dhanyashree D (+91 90195 38675)"
+            }
+        ];
+
+        // Create event characters
+        eventsData.forEach((eventData, index) => {
+            const position = stationPositions[index];
+            const event = createEventCharacter(
+                eventData.name,
+                eventData.tagline,
+                position[0],
+                position[1],
+                eventColors[index],
+                eventData
+            );
+            scene.add(event);
+        });
+
+        // ---------- Player controls ----------
+        const player = {
+            position: new THREE.Vector3(0, 1.6, 5),
+            velocity: new THREE.Vector3(0, 0, 0),
+            speed: 0.14,
+            isCelebrating: false,
+            yaw: 0,
+            pitch: 0
+        };
+
+        const keys = {};
+        let nearbyEvent = null;
+        let currentEvent = null;
+
+        // DOM elements
+        const dialogueBox = document.getElementById('dialogue-box');
+        const dialogueName = document.getElementById('dialogue-name');
+        const dialogueContent = document.getElementById('dialogue-content');
+        const dialogueOptions = document.getElementById('dialogue-options');
+        const interactionPrompt = document.getElementById('interaction-prompt');
+        const customInput = document.getElementById('custom-question-input');
+        const customSubmit = document.getElementById('custom-question-submit');
+
+        // Pointer lock for mouse look
+        const canvas = renderer.domElement;
+        canvas.style.cursor = 'crosshair';
+        canvas.addEventListener('click', () => {
+            if (document.pointerLockElement !== canvas) {
+                canvas.requestPointerLock?.();
+            }
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+            // show/hide UI hints if needed
+        });
+
+        // Mouse look
+        let pointerLocked = false;
+        document.addEventListener('pointerlockchange', () => {
+            pointerLocked = (document.pointerLockElement === canvas);
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!pointerLocked) return;
+            const movementX = e.movementX || 0;
+            const movementY = e.movementY || 0;
+            player.yaw -= movementX * 0.002;
+            player.pitch -= movementY * 0.002;
+            player.pitch = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, player.pitch));
+        });
+
+        // keyboard
+        document.addEventListener('keydown', (e) => {
+            const customQuestionInput = document.getElementById('custom-question-input');
+            // if typing inside the custom input, let input handle escape
+            if (document.activeElement === customQuestionInput) {
+                if (e.key === 'Escape') {
+                    closeDialog();
+                    currentEvent = null;
+                    if (document.pointerLockElement === canvas) {
+                        document.exitPointerLock();
+                    }
+                }
+                return;
+            }
+
+            keys[e.key.toLowerCase()] = true;
+            keys[e.key] = true;
+
+            // E: interact
+            if ((e.key.toLowerCase() === 'e') && nearbyEvent && dialogueBox.style.display !== 'block') {
+                openDialogForEvent(nearbyEvent);
+            }
+
+            // Space: celebration
+            if (e.code === 'Space') {
+                celebrate();
+            }
+
+            // ESC: close dialog / release pointer
+            if (e.key === 'Escape') {
+                if (dialogueBox.style.display === 'block') {
+                    closeDialog();
+                } else if (document.pointerLockElement === canvas) {
+                    document.exitPointerLock();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            delete keys[e.key.toLowerCase()];
+            delete keys[e.key];
+        });
+
+        // ---------- Interaction & dialog logic ----------
+        function openDialogForEvent(eventGroup) {
+            currentEvent = eventGroup;
+            const ud = eventGroup.userData;
+            dialogueBox.style.display = 'block';
+            dialogueName.textContent = ud.eventName || ud.name || 'Event';
+            dialogueContent.innerHTML = `<strong>${ud.tagline || ''}</strong><br/><br/>${ud.description || ''}`;
+            populateOptions(ud);
+            customInput.value = '';
+            customSubmit.disabled = false;
+            interactionPrompt.style.display = 'none';
+            // spawn a small floating text above the event
+            createFloatingText(`Opened: ${ud.eventName}`, new THREE.Vector3().copy(eventGroup.position).add(new THREE.Vector3(0,2.5,0)));
+        }
+
+        function closeDialog() {
+            dialogueBox.style.display = 'none';
+            dialogueOptions.innerHTML = '';
+            customInput.value = '';
+            customSubmit.disabled = false;
+            currentEvent = null;
+        }
+
+        function populateOptions(ud) {
+            dialogueOptions.innerHTML = '';
+            const buttons = [
+                { label: 'View Requirements', action: () => showContent(ud.requirements || 'No requirements specified') },
+                { label: 'View Restrictions', action: () => showContent(ud.restrictions || 'No restrictions') },
+                { label: 'View Contacts', action: () => showContent(ud.contacts || 'No contacts') },
+                { label: 'Register / More Info', action: () => showContent('Registration: Please contact coordinators listed or visit the registration desk on event day.') }
+            ];
+            buttons.forEach(b => {
+                const div = document.createElement('div');
+                div.className = 'dialogue-option';
+                div.textContent = b.label;
+                div.addEventListener('click', () => {
+                    b.action();
+                });
+                dialogueOptions.appendChild(div);
+            });
+        }
+
+        function showContent(text) {
+            dialogueContent.innerHTML = `<div style="white-space:pre-wrap">${text}</div>`;
+        }
+
+        // Custom question handling: simple echo + event info
+        customSubmit.addEventListener('click', handleCustomQuestion);
+        customInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleCustomQuestion();
+        });
+
+        function handleCustomQuestion() {
+            const q = customInput.value.trim();
+            if (!q) return;
+            customSubmit.disabled = true;
+            const orig = customSubmit.textContent;
+            customSubmit.innerHTML = '<span class="loading"></span>';
+            setTimeout(() => {
+                // basic heuristics to answer common question types
+                let answer = '';
+                if (!currentEvent) {
+                    answer = `You're not currently looking at an event. Click near a podium and press E to interact.`;
+                } else {
+                    const ud = currentEvent.userData;
+                    const qc = q.toLowerCase();
+                    if (qc.includes('require') || qc.includes('skill') || qc.includes('knowledge')) {
+                        answer = ud.requirements || 'No specific requirements listed.';
+                    } else if (qc.includes('contact') || qc.includes('coord')) {
+                        answer = ud.contacts || 'No contact info available.';
+                    } else if (qc.includes('rule') || qc.includes('restrict') || qc.includes('allowed')) {
+                        answer = ud.restrictions || 'No restrictions listed.';
+                    } else if (qc.includes('when') || qc.includes('date') || qc.includes('time')) {
+                        answer = ud.when || 'Please refer to the event schedule or contact the coordinator for exact timing.';
+                    } else if (qc.includes('team') || qc.includes('members')) {
+                        answer = `Team size: ${ud.teamSize || 'N/A'}`;
+                    } else {
+                        // default friendly reply combining event name
+                        answer = `About ${ud.eventName}: ${ud.description || 'No description available.'}\n\n(You asked) "${q}" — For more, contact: ${ud.contacts || 'N/A'}`;
+                    }
+                }
+
+                // show answer
+                dialogueContent.innerHTML = `<div style="white-space:pre-wrap">${answer}</div>`;
+                createFloatingText('Answer ready', new THREE.Vector3().copy(player.position));
+                customSubmit.disabled = false;
+                customSubmit.innerHTML = orig;
+            }, 800 + Math.random()*800);
+        }
+
+        // ---------- Celebration ----------
+        function celebrate() {
+            if (player.isCelebrating) return;
+            player.isCelebrating = true;
+            // simple celebratory bounce and floating texts
+            let count = 0;
+            const max = 8;
+            const interval = setInterval(() => {
+                createFloatingText('🎉', new THREE.Vector3().copy(player.position));
+                camera.position.y += 0.08;
+                count++;
+                if (count >= max) {
+                    clearInterval(interval);
+                    // reset camera y
+                    camera.position.y = 1.6 + (player.position.y - 1.6);
+                    player.isCelebrating = false;
+                }
+            }, 180);
+        }
+
+        // ---------- Movement & collision simple ----------
+        function updatePlayerFromInput() {
+            const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).negate();
+            const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), forward).normalize();
+
+            let move = new THREE.Vector3();
+            if (keys['s']) move.add(forward);
+            if (keys['w']) move.sub(forward);
+            if (keys['a']) move.sub(right);
+            if (keys['d']) move.add(right);
+
+            if (move.lengthSq() > 0) {
+                move.normalize();
+                move.multiplyScalar(player.speed);
+                player.position.add(move);
+            }
+
+            // keep within arena bounds (simple clamp)
+            player.position.x = Math.max(-19, Math.min(19, player.position.x));
+            player.position.z = Math.max(-19, Math.min(19, player.position.z));
+        }
+
+        // ---------- Detect nearby event ----------
+        function detectNearbyEvent() {
+            nearbyEvent = null;
+            let nearest = null;
+            let minDist = 999;
+            events.forEach(ev => {
+                const evPos = ev.position;
+                const d = evPos.distanceTo(new THREE.Vector3(player.position.x, 0, player.position.z));
+                if (d < 3.2 && d < minDist) {
+                    minDist = d;
+                    nearest = ev;
+                }
+            });
+            if (nearest) {
+                nearbyEvent = nearest;
+                interactionPrompt.style.display = 'block';
+                interactionPrompt.textContent = `Press E to interact with ${nearest.userData.eventName}`;
+                // Position prompt near screen center for now
+            } else {
+                interactionPrompt.style.display = 'none';
+            }
+        }
+
+        // ---------- Animation of items ----------
+        const clock = new THREE.Clock();
+
+        function animate() {
+            const t = clock.getElapsedTime();
+
+            // torch flicker
+            torchLight1.intensity = 0.9 + Math.sin(t*6 + 0.5) * 0.25;
+            torchLight2.intensity = 0.9 + Math.sin(t*6 + 1.2) * 0.25;
+
+            // animate event crystals
+            events.forEach(ev => {
+                ev.userData.rotationSpeed = ev.userData.rotationSpeed || (Math.random()*0.02+0.01);
+                ev.rotation.y += ev.userData.rotationSpeed * 0.6;
+                // bob
+                ev.position.y = Math.sin(t * (0.8 + ev.userData.bobSpeed*10)) * 0.12;
+                // subtle emissive pulsing
+                if (ev.userData.crystal) {
+                    const mat = ev.userData.crystal.material;
+                    if (mat && mat.emissive) mat.emissiveIntensity = 0.2 + Math.abs(Math.sin(t*2))*0.6;
+                }
+            });
+
+            // update player movement & camera
+            updatePlayerFromInput();
+            detectNearbyEvent();
+
+            // update camera from player yaw/pitch & position
+            const camTarget = new THREE.Vector3(
+                Math.sin(player.yaw) * Math.cos(player.pitch),
+                Math.sin(player.pitch),
+                Math.cos(player.yaw) * Math.cos(player.pitch)
+            );
+            camera.position.set(player.position.x, player.position.y, player.position.z);
+            camera.lookAt(player.position.clone().add(camTarget));
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // ---------- Window resize ----------
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth/window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ---------- Utility: click-to-focus events (raycast on click for mobile / alternative) ----------
+        const raycaster = new THREE.Raycaster();
+        function getClickIntersect(clientX, clientY) {
+            const mouse = new THREE.Vector2(
+                (clientX / window.innerWidth) * 2 - 1,
+                -(clientY / window.innerHeight) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(events.map(e => e.children[0]), true);
+            return intersects.length ? intersects[0] : null;
+        }
+
+        // allow clicking on a station to open (for non-pointerlock users)
+        renderer.domElement.addEventListener('dblclick', (ev) => {
+            const inter = getClickIntersect(ev.clientX, ev.clientY);
+            if (inter) {
+                // find parent event group
+                const mesh = inter.object;
+                let parent = mesh.parent;
+                while (parent && !parent.userData.eventName) parent = parent.parent;
+                if (parent) openDialogForEvent(parent);
+            }
+        });
+
+        // ---------- Small UX: show coordinates on shift (debug) ----------
+        let coordOverlay = null;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift') {
+                if (!coordOverlay) {
+                    coordOverlay = document.createElement('div');
+                    coordOverlay.style.position = 'absolute';
+                    coordOverlay.style.right = '20px';
+                    coordOverlay.style.top = '20px';
+                    coordOverlay.style.background = 'rgba(0,0,0,0.6)';
+                    coordOverlay.style.color = '#FFD700';
+                    coordOverlay.style.padding = '8px';
+                    coordOverlay.style.border = '2px solid #FFD700';
+                    coordOverlay.style.borderRadius = '8px';
+                    coordOverlay.style.zIndex = 12;
+                    document.body.appendChild(coordOverlay);
+                }
+                coordOverlay.textContent = `X:${player.position.x.toFixed(1)} Z:${player.position.z.toFixed(1)}`;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                if (coordOverlay) {
+                    coordOverlay.remove();
+                    coordOverlay = null;
+                }
+            }
+        });
+
+        // ---------- Small safeguard: if dialog open and user clicks outside, close ----------
+        document.addEventListener('click', (ev) => {
+            if (dialogueBox.style.display === 'block') {
+                const box = dialogueBox.getBoundingClientRect();
+                if (!(ev.clientX >= box.left && ev.clientX <= box.right && ev.clientY >= box.top && ev.clientY <= box.bottom)) {
+                    // don't auto-close if click on input inside dialog
+                    if (document.activeElement === customInput) return;
+                    // otherwise keep open - user may prefer explicit ESC to close
+                }
+            }
+        });
+
+        // ---------- Start hint ----------
+        setTimeout(() => {
+            createFloatingText('Welcome to the Arena', new THREE.Vector3(0,2.8,0));
+        }, 600);
+
+        // Final: small safety to ensure pointerlock works on some browsers
+        renderer.domElement.addEventListener('click', () => {
+            if (!document.pointerLockElement) {
+                try { renderer.domElement.requestPointerLock(); } catch (e) { /* ignore */ }
+            }
+        });
+    </script>
+</body>
+</html>
